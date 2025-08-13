@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 text-center">
+        <h1 class="display-4 app-title">Our Moments</h1>
+        <p class="lead mb-4">A private space for two.</p>
+        <div class="card shadow-lg p-4 pastel-card">
+            <h2 id="form-title" class="card-title text-center mb-4">Login</h2>
+            <form id="auth-form" class="mb-3">
+                <div class="mb-3">
+                    <input type="text" id="username" name="username" class="form-control" placeholder="Username" required>
+                </div>
+                <div class="mb-3">
+                    <input type="password" id="password" name="password" class="form-control" placeholder="Password" required>
+                </div>
+                <div class="mb-3">
+                    <input type="text" id="shared_id" name="shared_id" class="form-control" placeholder="Enter an existing Shared ID" required>
+                </div>
+                <button type="submit" name="action" value="login" class="btn btn-primary w-100 mb-2">Login</button>
+            </form>
+            <button id="toggle-btn" class="btn btn-primary w-100">Don't have an account? Register here.</button>
+            <div id="message" class="text-center mt-3"></div>
+        </div>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const authForm = document.getElementById('auth-form');
+        const formTitle = document.getElementById('form-title');
+        const toggleBtn = document.getElementById('toggle-btn');
+        const actionBtn = authForm.querySelector('button[type="submit"]');
+        const sharedIdInput = document.getElementById('shared_id');
+        const messageDiv = document.getElementById('message');
+        let currentMode = 'login';
+
+        toggleBtn.addEventListener('click', () => {
+            if (currentMode === 'login') {
+                currentMode = 'register';
+                formTitle.textContent = 'Register';
+                actionBtn.textContent = 'Register';
+                actionBtn.value = 'register';
+                toggleBtn.textContent = 'Already have an account? Login here.';
+                sharedIdInput.placeholder = "Enter shared id to create a new one, leave blank if you already have one";
+                sharedIdInput.required = false; 
+            } else {
+                currentMode = 'login';
+                formTitle.textContent = 'Login';
+                actionBtn.textContent = 'Login';
+                actionBtn.value = 'login';
+                toggleBtn.textContent = "Don't have an account? Register here.";
+                sharedIdInput.placeholder = "Enter an existing Shared ID";
+                sharedIdInput.required = true;
+            }
+        });
+
+        authForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const action = actionBtn.value;
+            const formData = new FormData(authForm);
+            
+            const response = await fetch(`/${action}`, {
+                method: 'POST',
+                body: new URLSearchParams(formData)
+            });
+
+            const result = await response.json();
+            messageDiv.textContent = result.message;
+            
+            if (response.ok) {
+                messageDiv.className = 'text-success mt-3';
+                if (action === 'login') {
+                    window.location.href = '/home';
+                }
+            } else {
+                messageDiv.className = 'text-danger mt-3';
+            }
+        });
+    });
+</script>
+{% endblock %}

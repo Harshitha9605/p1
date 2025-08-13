@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 text-center">
+        <h1 class="display-4 app-title">Choose Your Space</h1>
+        <p class="lead mb-4">Enter a shared ID to join a private space or create a new one.</p>
+        <div class="card shadow-lg p-4 pastel-card">
+            <form id="space-form" class="mb-3">
+                <div class="mb-3">
+                    <input type="text" id="space_id_input" name="space_id" class="form-control" placeholder="Enter an existing space ID" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 mb-2">Join Space</button>
+            </form>
+            <div class="relative-divider my-4">
+                <hr class="text-secondary">
+                <span class="bg-light px-2 text-muted">OR</span>
+            </div>
+            <button id="create-space-btn" class="btn btn-secondary w-100">Create New Space</button>
+            <div id="space-message" class="text-center mt-3"></div>
+        </div>
+        <p class="mt-4"><a href="{{ url_for('logout') }}" class="btn btn-link text-decoration-none">Logout</a></p>
+    </div>
+</div>
+<script>
+    document.getElementById('space-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const messageDiv = document.getElementById('space-message');
+        
+        const response = await fetch('/set_space', {
+            method: 'POST',
+            body: new URLSearchParams(formData)
+        });
+
+        const result = await response.json();
+        if (response.ok) {
+            window.location.href = '/home';
+        } else {
+            messageDiv.textContent = result.error;
+            messageDiv.className = 'text-danger mt-3';
+        }
+    });
+
+    document.getElementById('create-space-btn').addEventListener('click', async () => {
+        const messageDiv = document.getElementById('space-message');
+        const newSpaceId = 'space-' + Math.random().toString(36).substring(2, 10);
+        
+        const response = await fetch('/set_space', {
+            method: 'POST',
+            body: new URLSearchParams({ space_id: newSpaceId })
+        });
+
+        const result = await response.json();
+        if (response.ok) {
+            window.location.href = '/home';
+        } else {
+            messageDiv.textContent = result.error;
+            messageDiv.className = 'text-danger mt-3';
+        }
+    });
+</script>
+{% endblock %}

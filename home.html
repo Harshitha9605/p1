@@ -1,0 +1,424 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .diary-paper {
+        background-color: #fcf8e8;
+        padding: 2.5rem;
+        border-radius: 1rem;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        border: 2px solid #e0c8a8;
+        position: relative;
+        margin-top: 1rem;
+    }
+
+    .diary-paper::before {
+        content: '';
+        position: absolute;
+        top: -10px;
+        left: -10px;
+        right: -10px;
+        bottom: -10px;
+        background-color: #f7e9d7;
+        border-radius: 1rem;
+        z-index: -1;
+    }
+
+    .diary-paper .form-control {
+        background-color: transparent;
+        border: none;
+        border-bottom: 1px solid #d3c4b6;
+        font-family: 'Caveat', cursive;
+        font-size: 1.5rem;
+        line-height: 2.5rem;
+        resize: none;
+    }
+    
+    .diary-paper .form-control:focus {
+        border-bottom-color: #e9547d;
+        box-shadow: none;
+    }
+
+    .diary-paper .form-label {
+        font-family: 'Caveat', cursive;
+        font-size: 1.5rem;
+        color: #d3c4b6;
+    }
+
+    .diary-paper .btn-primary {
+        margin-top: 1.5rem;
+    }
+
+    input[type="date"] {
+        font-family: 'Caveat', cursive;
+        font-size: 1.5rem;
+        background-color: transparent;
+        border: none;
+        border-bottom: 1px solid #d3c4b6;
+        color: #5d4037;
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+        filter: invert(40%) sepia(10%) saturate(200%) hue-rotate(180deg) brightness(85%);
+    }
+
+    .displayed-note {
+        background-color: #fcf8e8;
+        padding: 1.5rem;
+        border-radius: 1rem;
+        border: 1px solid #e0c8a8;
+        font-family: 'Caveat', cursive;
+        font-size: 1.5rem;
+        line-height: 2.5rem;
+        position: relative;
+        z-index: 1;
+        margin-bottom: 1.5rem;
+    }
+
+    .displayed-note::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 2rem;
+        width: 1px;
+        background-color: #e9547d;
+    }
+
+    .displayed-note::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+            to bottom,
+            transparent,
+            transparent 2.4rem,
+            #d3c4b6 2.5rem
+        );
+    }
+
+    .displayed-note .note-content {
+        white-space: pre-wrap;
+    }
+
+    .polaroid-frame {
+        background-color: #fde2e8;
+        padding: 1rem;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        margin-bottom: 2rem;
+        border-radius: 0.5rem;
+    }
+    
+    .polaroid-frame img {
+        width: 100%;
+        display: block;
+        border-radius: 0.25rem;
+    }
+    
+    .polaroid-frame .caption {
+        font-family: 'Caveat', cursive;
+        text-align: center;
+        margin-top: 0.75rem;
+        font-size: 1.25rem;
+        color: #5d4037;
+    }
+    
+    #image-preview-container {
+        display: none;
+    }
+
+    #image-preview-container .polaroid-frame {
+        width: 100%;
+        margin: auto;
+    }
+
+    .form-control-static {
+        display: inline-block;
+        margin-left: 0.5rem;
+        font-family: 'Caveat', cursive;
+        font-size: 1.5rem;
+        color: #5d4037;
+        border-bottom: 1px solid #d3c4b6;
+        padding-bottom: 0.25rem;
+    }
+
+    .view-partner-header {
+        font-size: 2.25rem;
+        color: #e9547d;
+        cursor: pointer;
+        transition: color 0.2s ease-in-out;
+    }
+    .view-partner-header:hover {
+        color: #d8456f;
+        text-decoration: none;
+    }
+
+    .logout-link {
+        color: #e9547d;
+        text-decoration: none;
+        font-weight: 700;
+        transition: color 0.2s ease-in-out;
+    }
+
+    .logout-link:hover {
+        color: #d8456f;
+    }
+</style>
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="text-center mb-4">
+            <h1 class="display-4 app-title">Our Moments</h1>
+            <p class="lead">Welcome, {{ username }}. You are in space: **{{ shared_id }}**</p>
+            <a href="{{ url_for('logout') }}" class="logout-link">Logout</a>
+        </div>
+
+        <div class="card shadow-lg p-4 mb-5 pastel-card">
+            <h3 class="card-title text-center mb-4">Share a Moment</h3>
+            
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <button type="button" class="btn btn-primary w-100" data-bs-toggle="collapse" data-bs-target="#noteCollapse" aria-expanded="false" aria-controls="noteCollapse">
+                        Add a Note
+                    </button>
+                </div>
+                <div class="col-md-6">
+                    <button type="button" class="btn btn-primary w-100" data-bs-toggle="collapse" data-bs-target="#imageCollapse" aria-expanded="false" aria-controls="imageCollapse">
+                        Share an Image
+                    </button>
+                </div>
+            </div>
+
+            <div class="collapse" id="noteCollapse">
+                <div class="diary-paper">
+                    <h5 class="card-title">My Diary Entry</h5>
+                    <form id="note-form">
+                        <div class="mb-3">
+                            <label for="note_date" class="form-label">Date:</label>
+                            <input type="date" id="note_date" name="date" class="form-control" value="{{ today_date }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <textarea id="note_input" name="note" class="form-control" placeholder="Write about your day..." rows="6" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Save Entry</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="collapse" id="imageCollapse">
+                <div class="card card-body pastel-card">
+                    <h5 class="card-title">Share an Image</h5>
+                    <form id="image-form" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="image_file" class="form-label">
+                                Select a photo (JPG, JPEG, PNG format)
+                            </label>
+                            <input type="file" id="image_file" name="image_file" class="form-control" accept=".jpg, .jpeg, .png">
+                        </div>
+                        <div id="image-preview-container">
+                            <div class="polaroid-frame">
+                                <img id="image-preview" src="#" alt="Image Preview">
+                                <p id="preview-date" class="caption"></p>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Share Image</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-5 mb-3">
+            <h3 id="view-partner-tab" class="view-partner-header app-title" data-bs-toggle="collapse" data-bs-target="#partnerSearchCollapse" aria-expanded="false" aria-controls="partnerSearchCollapse">
+                View {{ partner_username }}'s Moments
+            </h3>
+        </div>
+        
+        <div class="collapse" id="partnerSearchCollapse">
+            <div class="card card-body mb-3 pastel-card">
+                <h5 class="card-title">Filter by Date</h5>
+                <div class="input-group mb-3">
+                    <input type="date" class="form-control" id="partner_date_input">
+                    <button class="btn btn-primary" type="button" id="view-by-date-btn">View</button>
+                </div>
+            </div>
+
+            <div class="mb-3 d-none" id="partner-view-options">
+                <button class="btn btn-primary" id="view-photos-btn">View Photos</button>
+                <button class="btn btn-primary" id="view-notes-btn">View Notes</button>
+            </div>
+
+            <div id="partner-memories-list"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const noteForm = document.getElementById('note-form');
+        const imageForm = document.getElementById('image-form');
+        const partnerMemoriesList = document.getElementById('partner-memories-list');
+        const imageFileInput = document.getElementById('image_file');
+        const imagePreviewContainer = document.getElementById('image-preview-container');
+        const imagePreview = document.getElementById('image-preview');
+        const previewDate = document.getElementById('preview-date');
+        const partnerDateInput = document.getElementById('partner_date_input');
+        const viewByDateBtn = document.getElementById('view-by-date-btn');
+        const viewPartnerTabBtn = document.getElementById('view-partner-tab');
+        const partnerViewOptions = document.getElementById('partner-view-options');
+        const viewPhotosBtn = document.getElementById('view-photos-btn');
+        const viewNotesBtn = document.getElementById('view-notes-btn');
+        
+        let allMemories = [];
+        const currentUsername = "{{ username }}";
+        const partnerUsername = "{{ partner_username }}";
+        let filteredPartnerMemories = [];
+
+        const renderMemories = (listElement, memories) => {
+            listElement.innerHTML = '';
+            if (memories.length === 0) {
+                listElement.innerHTML = `<p class="text-center text-muted">No moments found for this date.</p>`;
+                return;
+            }
+            memories.forEach(memory => {
+                const card = document.createElement('div');
+                card.className = 'memory-card p-4';
+                
+                let content = `<div class="memory-card-header pb-3 mb-3">
+                                    <p class="mb-0 text-muted">Shared by <strong>${memory.username}</strong> on ${new Date(memory.timestamp).toLocaleDateString()}</p>
+                                </div>`;
+
+                if (memory.image_url) {
+                    content += `<div class="polaroid-frame">
+                                    <img src="${memory.image_url}" alt="Memory Image">
+                                    <p class="caption">${new Date(memory.timestamp).toLocaleDateString()}</p>
+                                </div>`;
+                }
+                if (memory.note) {
+                    content += `
+                        <div class="diary-paper mt-3">
+                            <h5 class="card-title">Diary Entry</h5>
+                            <div class="mb-3">
+                                <label class="form-label">Date:</label>
+                                <span class="form-control-static">${new Date(memory.timestamp).toLocaleDateString()}</span>
+                            </div>
+                            <div class="mb-3">
+                                <p class="note-content">${memory.note}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                card.innerHTML = content;
+                listElement.appendChild(card);
+            });
+        };
+
+        const fetchMemories = async () => {
+            try {
+                const response = await fetch('/api/memories');
+                if (response.ok) {
+                    allMemories = await response.json();
+                } else {
+                    console.error('Failed to fetch memories');
+                }
+            } catch (error) {
+                console.error('Error fetching memories:', error);
+            }
+        };
+
+        const handleFormSubmit = async (formData, form) => {
+            try {
+                const response = await fetch('/api/memories', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const collapseElement = form.closest('.collapse');
+                    if (collapseElement) {
+                        new bootstrap.Collapse(collapseElement).hide();
+                    }
+                    
+                    form.reset();
+                    imagePreview.src = '#';
+                    imagePreviewContainer.style.display = 'none';
+
+                    fetchMemories();
+                } else {
+                    const errorData = await response.json();
+                    console.error('Failed to add memory:', errorData.error);
+                    alert('Error: ' + errorData.error);
+                }
+            } catch (error) {
+                console.error('Network error:', error);
+                alert('A network error occurred. Please try again.');
+            }
+        };
+
+        noteForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const formData = new FormData(noteForm);
+            handleFormSubmit(formData, noteForm);
+        });
+
+        imageForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const formData = new FormData(imageForm);
+            handleFormSubmit(formData, imageForm);
+        });
+        
+        imageFileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imagePreviewContainer.style.display = 'block';
+                    previewDate.textContent = new Date().toLocaleDateString();
+                };
+                reader.readAsDataURL(file);
+            } else {
+                imagePreview.src = '#';
+                imagePreviewContainer.style.display = 'none';
+            }
+        });
+        
+        viewByDateBtn.addEventListener('click', () => {
+            const selectedDate = partnerDateInput.value;
+            if (selectedDate) {
+                filteredPartnerMemories = allMemories.filter(memory => 
+                    memory.username === partnerUsername && 
+                    new Date(memory.timestamp).toISOString().slice(0, 10) === selectedDate
+                );
+                
+                partnerViewOptions.classList.remove('d-none');
+                partnerMemoriesList.innerHTML = `<p class="text-center text-muted">Select 'View Photos' or 'View Notes' to see moments from this date.</p>`;
+            } else {
+                 partnerMemoriesList.innerHTML = `<p class="text-center text-muted">Please select a date.</p>`;
+                 partnerViewOptions.classList.add('d-none');
+            }
+        });
+
+        viewPhotosBtn.addEventListener('click', () => {
+            const photos = filteredPartnerMemories.filter(m => m.image_url);
+            renderMemories(partnerMemoriesList, photos);
+        });
+
+        viewNotesBtn.addEventListener('click', () => {
+            const notes = filteredPartnerMemories.filter(m => m.note);
+            renderMemories(partnerMemoriesList, notes);
+        });
+
+        document.getElementById('partnerSearchCollapse').addEventListener('hide.bs.collapse', function () {
+            partnerMemoriesList.innerHTML = '';
+            partnerViewOptions.classList.add('d-none');
+        });
+        
+        fetchMemories();
+    });
+</script>
+{% endblock %}
